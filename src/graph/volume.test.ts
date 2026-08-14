@@ -9,14 +9,21 @@ vi.mock('../utils/volume', () => ({
 }));
 
 vi.mock('../rag/retrieval', () => ({
-  queryPrinciples: vi.fn().mockResolvedValue('Some principles'),
+  queryPrinciples: vi.fn().mockResolvedValue([{ pageContent: 'Some principles', metadata: {} }]),
   swapExerciseForGarage: vi.fn((ex) => ex),
 }));
 
-// Mock ChatOpenAI to avoid actual API calls during module load
-vi.mock('@langchain/openai', () => ({
-  ChatOpenAI: class {
-    withStructuredOutput = vi.fn().mockReturnValue({});
+// Mock ChatGoogleGenerativeAI to avoid actual API calls during module load
+vi.mock('@langchain/google-genai', () => ({
+  ChatGoogleGenerativeAI: class {
+    withStructuredOutput = vi.fn().mockReturnValue({
+      invoke: vi.fn().mockResolvedValue({
+        exercises: [
+          { exercise_name: 'Leg Press', target_reps: 8, weight: 135, muscle_group: 'Quads', tempo: '2-1-1' },
+          { exercise_name: 'Lat Pulldown', target_reps: 12, weight: 100, muscle_group: 'Back', tempo: '2-1-2' },
+        ],
+      }),
+    });
   },
 }));
 

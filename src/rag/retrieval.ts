@@ -1,6 +1,6 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import { OpenAIEmbeddings } from '@langchain/openai';
+import { createEmbeddings } from '../llm/provider';
 import { HNSWLib } from '@langchain/community/vectorstores/hnswlib';
 
 const VECTOR_STORE_DIR = path.resolve(process.cwd(), 'vector_store');
@@ -10,7 +10,7 @@ export async function getVectorStore() {
     return null;
   }
   
-  const embeddings = new OpenAIEmbeddings();
+  const embeddings = createEmbeddings();
   return await HNSWLib.load(VECTOR_STORE_DIR, embeddings);
 }
 

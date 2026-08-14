@@ -2,7 +2,7 @@ import { WorkoutState } from "./state";
 import { queryPrinciples, swapExerciseForGarage } from "../rag/retrieval";
 import db from "../db";
 import { z } from "zod";
-import { ChatOpenAI } from "@langchain/openai";
+import { createChatModel } from "../llm/provider";
 import { getUnderVolumeMuscleGroups } from "../utils/volume";
 
 const FeedbackSchema = z.object({
@@ -12,12 +12,20 @@ const FeedbackSchema = z.object({
   notes: z.string().describe("Any additional notes from the user."),
 });
 
-const llm = new ChatOpenAI({
-  modelName: "gpt-4o",
-  temperature: 0,
+const RoutineSchema = z.object({
+  exercises: z.array(z.object({
+    exercise_name: z.string().describe("Name of the exercise, using standard gym equipment names."),
+    target_reps: z.number().describe("Target number of repetitions for the set."),
+    weight: z.number().describe("Suggested starting weight in lbs."),
+    muscle_group: z.string().describe("Primary muscle group targeted, e.g. Chest, Back, Quads."),
+    tempo: z.string().describe("Tempo notation as eccentric-pause-concentric, e.g. 2-1-2."),
+  })),
 });
 
+const llm = createChatModel();
+
 const structuredLlm = llm.withStructuredOutput(FeedbackSchema);
+const routineLlm = llm.withStructuredOutput(RoutineSchema);
 
 const CATCH_UP_EXERCISES: Record<string, string> = {
   Chest: 'Barbell Bench Press',
@@ -35,15 +43,17 @@ export async function routineGeneratorNode(state: typeof WorkoutState.State) {
   const focus = lastMessage?.content || "General";
   console.info(`Generating routine for focus: ${focus}`);
   
-  // 1. Get principles from RAG (Mock or real)
+  // 1. Get principles from RAG
   const principles = await queryPrinciples(focus as string);
-  
-  // 2. Generate a routine (Mock logic for now)
-  const rawRoutine = [
-    { exercise_name: 'Leg Press', target_reps: 8, weight: 135, muscle_group: 'Quads', tempo: '2-1-1' },
-    { exercise_name: 'Lat Pulldown', target_reps: 12, weight: 100, muscle_group: 'Back', tempo: '2-1-2' },
-  ];
-  
+  const principlesText = principles.map((p) => p.pageContent).join('\n\n');
+
+  // 2. Generate a routine grounded in the retrieved principles
+  const { exercises: rawRoutine } = await routineLlm.invoke(
+    `Generate a hypertrophy-focused workout routine for the following focus: "${focus}".\n\n` +
+    `Base exercise selection, rep ranges, and tempo on these training principles:\n${principlesText}\n\n` +
+    `Generate 2-6 exercises targeting the specified focus area.`
+  );
+
   // 3. Swap for garage equipment
   let garageRoutine = rawRoutine.map(ex => ({
     ...ex,

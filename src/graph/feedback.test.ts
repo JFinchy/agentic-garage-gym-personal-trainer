@@ -3,10 +3,10 @@ import { feedbackNode } from './nodes';
 import db from '../db';
 import { HumanMessage } from '@langchain/core/messages';
 
-// Mock ChatOpenAI
-vi.mock('@langchain/openai', () => {
+// Mock ChatGoogleGenerativeAI
+vi.mock('@langchain/google-genai', () => {
   return {
-    ChatOpenAI: class {
+    ChatGoogleGenerativeAI: class {
       withStructuredOutput = vi.fn().mockReturnValue({
         invoke: vi.fn().mockResolvedValue({
           actual_reps: 8,
