@@ -19,13 +19,14 @@ export const initializeWorkout = createServerFn({ method: 'POST' })
     };
     
     const finalState = await graph.invoke(initialState);
-    return { 
-      queue: finalState.workoutQueue, 
-      state: { 
+    return {
+      queue: finalState.workoutQueue,
+      state: {
         messages: finalState.messages,
         timeRemaining: finalState.timeRemaining,
-        environment: finalState.environment
-      } 
+        environment: finalState.environment,
+        workoutQueue: finalState.workoutQueue
+      }
     };
   });
 
@@ -39,13 +40,14 @@ export const processSetFeedback = createServerFn({ method: 'POST' })
       ...currentState,
       messages: [...currentState.messages, new HumanMessage(transcript)]
     });
-    
+
     return {
       queue: nextState.workoutQueue,
       state: {
         messages: nextState.messages,
         timeRemaining: nextState.timeRemaining,
-        environment: nextState.environment
+        environment: nextState.environment,
+        workoutQueue: nextState.workoutQueue
       }
     };
   });

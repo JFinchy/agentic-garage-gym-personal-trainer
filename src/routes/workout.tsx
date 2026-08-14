@@ -13,11 +13,12 @@ function WorkoutComponent() {
   const [timeLimit, setTimeLimit] = useState(45);
   const [queue, setQueue] = useState<any[]>([]);
   const [currentState, setCurrentState] = useState<any>(null);
-  const [currentIndex, setCurrentIndex] = useState(0);
   const [isListening, setIsListening] = useState(false);
   const [isMetronomeEnabled, setIsMetronomeEnabled] = useState(false);
 
-  const currentExercise = queue[currentIndex];
+  // The server (LangGraph state) is the source of truth for queue position:
+  // feedbackNode already removes the completed exercise before returning.
+  const currentExercise = queue[0];
 
   useMetronome({
     tempo: currentExercise?.tempo || '2-1-1',
@@ -29,7 +30,6 @@ function WorkoutComponent() {
     onSuccess: (data) => {
       setQueue(data.queue);
       setCurrentState(data.state);
-      setCurrentIndex(0);
       speak(`Starting ${focus}. First exercise is ${data.queue[0].exercise_name}. ${data.queue[0].target_reps} reps at ${data.queue[0].weight} pounds.`);
     },
   });
@@ -37,13 +37,11 @@ function WorkoutComponent() {
   const sendFeedback = useMutation({
     mutationFn: processSetFeedback,
     onSuccess: (data) => {
-      // In a real app, the graph might update the queue
-      setQueue(data.queue || queue);
+      const nextQueue = data.queue || [];
+      setQueue(nextQueue);
       setCurrentState(data.state);
-      const nextIndex = currentIndex + 1;
-      if (nextIndex < queue.length) {
-        setCurrentIndex(nextIndex);
-        speak(`Next is ${queue[nextIndex].exercise_name}.`);
+      if (nextQueue.length > 0) {
+        speak(`Next is ${nextQueue[0].exercise_name}.`);
       } else {
         speak("Workout complete! Great job in the garage today.");
       }
@@ -170,7 +168,7 @@ function WorkoutComponent() {
 
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">Up Next</h3>
-            {queue.slice(currentIndex + 1).map((item, i) => (
+            {queue.slice(1).map((item, i) => (
               <div key={i} className="bg-white p-4 rounded-xl border border-slate-100 flex justify-between items-center opacity-60">
                 <span className="font-bold text-slate-700">{item.exercise_name}</span>
                 <span className="text-sm text-slate-400">{item.target_reps} reps</span>
