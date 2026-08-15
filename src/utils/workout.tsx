@@ -1,7 +1,15 @@
 import { createServerFn } from '@tanstack/react-start';
 import { graph } from '../graph/workflow';
-import { HumanMessage } from '@langchain/core/messages';
+import { BaseMessage, HumanMessage } from '@langchain/core/messages';
 import db from '../db';
+
+// LangGraph state carries BaseMessage class instances, which TanStack Start's RPC
+// serializer (seroval) can't cross the server-function boundary with. Reduce to plain
+// {role, content} objects for the client; LangChain's message reducer coerces them
+// back into real message instances the next time they're passed into graph.invoke().
+function serializeMessages(messages: BaseMessage[]) {
+  return messages.map((m) => ({ role: m._getType(), content: m.content }));
+}
 
 export const initializeWorkout = createServerFn({ method: 'POST' })
   .inputValidator((data: { focus: string; timeLimit: number }) => data)
@@ -22,7 +30,7 @@ export const initializeWorkout = createServerFn({ method: 'POST' })
     return {
       queue: finalState.workoutQueue,
       state: {
-        messages: finalState.messages,
+        messages: serializeMessages(finalState.messages),
         timeRemaining: finalState.timeRemaining,
         environment: finalState.environment,
         workoutQueue: finalState.workoutQueue
@@ -44,7 +52,7 @@ export const processSetFeedback = createServerFn({ method: 'POST' })
     return {
       queue: nextState.workoutQueue,
       state: {
-        messages: nextState.messages,
+        messages: serializeMessages(nextState.messages),
         timeRemaining: nextState.timeRemaining,
         environment: nextState.environment,
         workoutQueue: nextState.workoutQueue

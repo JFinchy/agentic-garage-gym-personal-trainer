@@ -35,3 +35,6 @@ resources/
 
 # Sentry Config File
 .env.sentry-build-plugin
+
+# Stray debug logs written by tailwindcss-oxide when running the dev server
+tailwindcss-*.log

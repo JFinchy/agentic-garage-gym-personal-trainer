@@ -6,6 +6,7 @@ import {
   createRootRoute,
 } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import * as React from 'react'
 import { DefaultCatchBoundary } from '~/components/DefaultCatchBoundary'
 import { NotFound } from '~/components/NotFound'
@@ -63,12 +64,16 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  // Created per-render (not at module scope) so SSR requests don't share a QueryClient.
+  const [queryClient] = React.useState(() => new QueryClient())
+
   return (
     <html>
       <head>
         <HeadContent />
       </head>
       <body>
+        <QueryClientProvider client={queryClient}>
         <div className="p-2 flex gap-2 text-lg">
           <Link
             to="/"
@@ -132,6 +137,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <hr />
         {children}
         <TanStackRouterDevtools position="bottom-right" />
+        </QueryClientProvider>
         <Scripts />
       </body>
     </html>

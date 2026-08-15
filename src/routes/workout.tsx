@@ -77,7 +77,7 @@ function WorkoutComponent() {
   }
 
   return (
-    <div className="max-w-md mx-auto p-6 bg-slate-50 min-h-screen">
+    <div className="max-w-md mx-auto p-6 bg-slate-50 text-slate-900 min-h-screen">
       <h1 className="text-3xl font-black mb-8 tracking-tighter uppercase italic">GarageGraph</h1>
       
       {!currentState ? (
