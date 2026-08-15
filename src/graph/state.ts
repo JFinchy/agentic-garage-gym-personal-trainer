@@ -10,6 +10,7 @@ export const WorkoutState = Annotation.Root({
   }),
   timeRemaining: Annotation<number>({ reducer: (x, y) => y ?? x, default: () => 45 }),
   workoutQueue: Annotation<any[]>({ reducer: (x, y) => y ?? x, default: () => [] }),
+  programDayId: Annotation<number | null>({ reducer: (x, y) => y ?? x, default: () => null }),
   weeklyVolume: Annotation<Record<string, number>>({ reducer: (x, y) => y ?? x, default: () => ({}) }),
   messages: MessagesAnnotation.spec.messages,
 });

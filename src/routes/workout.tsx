@@ -3,17 +3,21 @@ import { useState, useEffect, useRef } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { initializeWorkout, processSetFeedback } from '../utils/workout';
 import { useMetronome } from '../utils/metronome';
+import { useSpeechInput } from '../utils/useSpeechInput';
 
 export const Route = createFileRoute('/workout')({
   component: WorkoutComponent,
+  validateSearch: (search: Record<string, unknown>) => ({
+    programDayId: search.programDayId ? Number(search.programDayId) : undefined,
+  }),
 });
 
 function WorkoutComponent() {
+  const { programDayId } = Route.useSearch();
   const [focus, setFocus] = useState('Push Day');
   const [timeLimit, setTimeLimit] = useState(45);
   const [queue, setQueue] = useState<any[]>([]);
   const [currentState, setCurrentState] = useState<any>(null);
-  const [isListening, setIsListening] = useState(false);
   const [isMetronomeEnabled, setIsMetronomeEnabled] = useState(false);
 
   // The server (LangGraph state) is the source of truth for queue position:
@@ -55,26 +59,9 @@ function WorkoutComponent() {
     }
   }
 
-  function toggleListening() {
-    if (!('webkitSpeechRecognition' in window)) {
-      alert("Speech recognition not supported in this browser.");
-      return;
-    }
-
-    const recognition = new (window as any).webkitSpeechRecognition();
-    recognition.continuous = false;
-    recognition.interimResults = false;
-
-    recognition.onstart = () => setIsListening(true);
-    recognition.onend = () => setIsListening(false);
-    recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      console.log('Result:', transcript);
-      sendFeedback.mutate({ data: { transcript, currentState } });
-    };
-
-    recognition.start();
-  }
+  const { isListening, toggleListening } = useSpeechInput((transcript) => {
+    sendFeedback.mutate({ data: { transcript, currentState } });
+  });
 
   return (
     <div className="max-w-md mx-auto p-6 bg-slate-50 text-slate-900 min-h-screen">
@@ -82,27 +69,31 @@ function WorkoutComponent() {
       
       {!currentState ? (
         <div className="space-y-6 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Session Focus</label>
-            <input 
-              type="text" 
-              className="border-2 border-slate-100 rounded-xl p-3 w-full focus:border-blue-500 outline-none transition-colors" 
-              value={focus} 
-              onChange={(e) => setFocus(e.target.value)} 
-            />
-          </div>
+          {programDayId ? (
+            <p className="text-sm text-slate-500">Today's focus comes from your active program.</p>
+          ) : (
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Session Focus</label>
+              <input
+                type="text"
+                className="border-2 border-slate-100 rounded-xl p-3 w-full focus:border-blue-500 outline-none transition-colors"
+                value={focus}
+                onChange={(e) => setFocus(e.target.value)}
+              />
+            </div>
+          )}
           <div>
             <label className="block text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Time Available (mins)</label>
-            <input 
-              type="number" 
-              className="border-2 border-slate-100 rounded-xl p-3 w-full focus:border-blue-500 outline-none transition-colors" 
-              value={timeLimit} 
-              onChange={(e) => setTimeLimit(parseInt(e.target.value))} 
+            <input
+              type="number"
+              className="border-2 border-slate-100 rounded-xl p-3 w-full focus:border-blue-500 outline-none transition-colors"
+              value={timeLimit}
+              onChange={(e) => setTimeLimit(parseInt(e.target.value))}
             />
           </div>
-          <button 
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-200 transition-all active:scale-[0.98]" 
-            onClick={() => startWorkout.mutate({ data: { focus, timeLimit } })}
+          <button
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-200 transition-all active:scale-[0.98]"
+            onClick={() => startWorkout.mutate({ data: { focus, timeLimit, programDayId } })}
             disabled={startWorkout.isPending}
           >
             {startWorkout.isPending ? 'CONSULTING NIPPARD...' : 'INITIALIZE SESSION'}

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as WorkoutRouteImport } from './routes/workout'
 import { Route as UsersRouteImport } from './routes/users'
 import { Route as RedirectRouteImport } from './routes/redirect'
+import { Route as ProgramRouteImport } from './routes/program'
 import { Route as PostsRouteImport } from './routes/posts'
 import { Route as DeferredRouteImport } from './routes/deferred'
 import { Route as CustomScriptDotjsRouteImport } from './routes/customScript[.]js'
@@ -41,6 +42,11 @@ const UsersRoute = UsersRouteImport.update({
 const RedirectRoute = RedirectRouteImport.update({
   id: '/redirect',
   path: '/redirect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgramRoute = ProgramRouteImport.update({
+  id: '/program',
+  path: '/program',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PostsRoute = PostsRouteImport.update({
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/customScript.js': typeof CustomScriptDotjsRoute
   '/deferred': typeof DeferredRoute
   '/posts': typeof PostsRouteWithChildren
+  '/program': typeof ProgramRoute
   '/redirect': typeof RedirectRoute
   '/users': typeof UsersRouteWithChildren
   '/workout': typeof WorkoutRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/customScript.js': typeof CustomScriptDotjsRoute
   '/deferred': typeof DeferredRoute
+  '/program': typeof ProgramRoute
   '/redirect': typeof RedirectRoute
   '/workout': typeof WorkoutRoute
   '/api/users': typeof ApiUsersRouteWithChildren
@@ -161,6 +169,7 @@ export interface FileRoutesById {
   '/customScript.js': typeof CustomScriptDotjsRoute
   '/deferred': typeof DeferredRoute
   '/posts': typeof PostsRouteWithChildren
+  '/program': typeof ProgramRoute
   '/redirect': typeof RedirectRoute
   '/users': typeof UsersRouteWithChildren
   '/workout': typeof WorkoutRoute
@@ -182,6 +191,7 @@ export interface FileRouteTypes {
     | '/customScript.js'
     | '/deferred'
     | '/posts'
+    | '/program'
     | '/redirect'
     | '/users'
     | '/workout'
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/'
     | '/customScript.js'
     | '/deferred'
+    | '/program'
     | '/redirect'
     | '/workout'
     | '/api/users'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/customScript.js'
     | '/deferred'
     | '/posts'
+    | '/program'
     | '/redirect'
     | '/users'
     | '/workout'
@@ -238,6 +250,7 @@ export interface RootRouteChildren {
   CustomScriptDotjsRoute: typeof CustomScriptDotjsRoute
   DeferredRoute: typeof DeferredRoute
   PostsRoute: typeof PostsRouteWithChildren
+  ProgramRoute: typeof ProgramRoute
   RedirectRoute: typeof RedirectRoute
   UsersRoute: typeof UsersRouteWithChildren
   WorkoutRoute: typeof WorkoutRoute
@@ -266,6 +279,13 @@ declare module '@tanstack/react-router' {
       path: '/redirect'
       fullPath: '/redirect'
       preLoaderRoute: typeof RedirectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/program': {
+      id: '/program'
+      path: '/program'
+      fullPath: '/program'
+      preLoaderRoute: typeof ProgramRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/posts': {
@@ -448,6 +468,7 @@ const rootRouteChildren: RootRouteChildren = {
   CustomScriptDotjsRoute: CustomScriptDotjsRoute,
   DeferredRoute: DeferredRoute,
   PostsRoute: PostsRouteWithChildren,
+  ProgramRoute: ProgramRoute,
   RedirectRoute: RedirectRoute,
   UsersRoute: UsersRouteWithChildren,
   WorkoutRoute: WorkoutRoute,

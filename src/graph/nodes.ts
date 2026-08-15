@@ -1,5 +1,6 @@
 import { WorkoutState } from "./state";
 import { queryPrinciples, swapExerciseForGarage } from "../rag/retrieval";
+import { completeProgramDay } from "../api/programs";
 import db from "../db";
 import { z } from "zod";
 import { createChatModel } from "../llm/provider";
@@ -47,9 +48,11 @@ export async function routineGeneratorNode(state: typeof WorkoutState.State) {
   const principles = await queryPrinciples(focus as string);
   const principlesText = principles.map((p) => p.pageContent).join('\n\n');
 
-  // 2. Generate a routine grounded in the retrieved principles
+  // 2. Generate a routine grounded in the retrieved principles and available equipment
+  const equipmentList = state.environment.equipment as string[];
   const { exercises: rawRoutine } = await routineLlm.invoke(
     `Generate a hypertrophy-focused workout routine for the following focus: "${focus}".\n\n` +
+    `Available equipment: ${equipmentList.join(', ') || 'none specified'}. Prefer exercises that use this equipment directly.\n\n` +
     `Base exercise selection, rep ranges, and tempo on these training principles:\n${principlesText}\n\n` +
     `Generate 2-6 exercises targeting the specified focus area.`
   );
@@ -117,12 +120,15 @@ export async function feedbackNode(state: typeof WorkoutState.State) {
   
   const remainingQueue = state.workoutQueue.slice(1);
   const nextExercise = remainingQueue[0];
-  
+
   let content = `Logged ${feedback.actual_reps} reps of ${currentExercise.exercise_name} at ${feedback.weight} lbs (RPE ${feedback.rpe}).`;
   if (nextExercise) {
     content += ` Next up: ${nextExercise.exercise_name}.`;
   } else {
     content += ` Workout complete!`;
+    if (state.programDayId && sessionId) {
+      completeProgramDay(state.programDayId, sessionId);
+    }
   }
 
   return { 

@@ -86,11 +86,20 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           </Link>{' '}
           <Link
             to="/workout"
+            search={{ programDayId: undefined }}
             activeProps={{
               className: 'font-bold',
             }}
           >
             Workout
+          </Link>{' '}
+          <Link
+            to="/program"
+            activeProps={{
+              className: 'font-bold',
+            }}
+          >
+            Program
           </Link>
           <Link
             to="/posts"

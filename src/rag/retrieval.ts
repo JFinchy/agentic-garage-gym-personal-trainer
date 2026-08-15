@@ -28,19 +28,22 @@ export async function queryPrinciples(query: string, k: number = 3) {
   return results;
 }
 
-export type Equipment = 'barbell' | 'squat rack' | 'cable pulley' | 'MX100 dumbbells';
+// Equipment is a flexible, user-editable list (see src/api/profile.ts), not a fixed enum.
+export type Equipment = string;
 
-const EQUIPMENT_MAP: Record<string, string> = {
-  'Leg Press': 'MX100 Dumbbell Goblet Squat',
-  'Lat Pulldown': 'Cable Pulley Lat Pulldown',
-  'Leg Extension': 'Dumbbell Leg Extension',
-  'Seated Row': 'Cable Pulley Seated Row',
-  'Pec Deck': 'Cable Fly',
+// Each swap target requires specific equipment the user may or may not actually have.
+const EQUIPMENT_MAP: Record<string, { swap: string; requires: Equipment }> = {
+  'Leg Press': { swap: 'MX100 Dumbbell Goblet Squat', requires: 'MX100 dumbbells' },
+  'Lat Pulldown': { swap: 'Cable Pulley Lat Pulldown', requires: 'cable pulley' },
+  'Leg Extension': { swap: 'Dumbbell Leg Extension', requires: 'MX100 dumbbells' },
+  'Seated Row': { swap: 'Cable Pulley Seated Row', requires: 'cable pulley' },
+  'Pec Deck': { swap: 'Cable Fly', requires: 'cable pulley' },
 };
 
 export function swapExerciseForGarage(exercise: string, availableEquipment: Equipment[]): string {
-  if (EQUIPMENT_MAP[exercise]) {
-    return EQUIPMENT_MAP[exercise];
+  const mapping = EQUIPMENT_MAP[exercise];
+  if (mapping && availableEquipment.includes(mapping.requires)) {
+    return mapping.swap;
   }
-  return exercise; // Default to original if no swap is defined
+  return exercise; // Default to original if no swap is defined, or the required equipment isn't available
 }

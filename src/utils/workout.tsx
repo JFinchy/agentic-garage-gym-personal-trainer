@@ -1,6 +1,8 @@
 import { createServerFn } from '@tanstack/react-start';
 import { graph } from '../graph/workflow';
 import { BaseMessage, HumanMessage } from '@langchain/core/messages';
+import { getProfile } from '../api/profile';
+import { getProgramDayById } from '../api/programs';
 import db from '../db';
 
 // LangGraph state carries BaseMessage class instances, which TanStack Start's RPC
@@ -12,20 +14,31 @@ function serializeMessages(messages: BaseMessage[]) {
 }
 
 export const initializeWorkout = createServerFn({ method: 'POST' })
-  .inputValidator((data: { focus: string; timeLimit: number }) => data)
+  .inputValidator((data: { focus?: string; timeLimit: number; programDayId?: number }) => data)
   .handler(async ({ data }) => {
-    const { focus, timeLimit } = data;
+    const { timeLimit, programDayId } = data;
+
+    // A scheduled program day (if any) supplies the day's focus, overriding free-typed focus.
+    const programDay = programDayId ? getProgramDayById(programDayId) : undefined;
+    const focus = programDay?.focus || data.focus || 'General';
     console.info(`Initializing workout for ${focus} with ${timeLimit} mins limit...`);
-    
+
     // Create a new session in SQLite
     db.prepare('INSERT INTO Sessions (focus) VALUES (?)').run(focus);
-    
+
+    // The persisted equipment profile (if set) overrides WorkoutState's hardcoded default.
+    const profile = getProfile();
+
     // 2. Invoke LangGraph
-    const initialState = {
+    const initialState: any = {
       messages: [new HumanMessage(focus)],
       timeRemaining: timeLimit,
+      programDayId: programDayId ?? null,
     };
-    
+    if (profile && profile.equipment.length > 0) {
+      initialState.environment = { equipment: profile.equipment };
+    }
+
     const finalState = await graph.invoke(initialState);
     return {
       queue: finalState.workoutQueue,
@@ -33,7 +46,8 @@ export const initializeWorkout = createServerFn({ method: 'POST' })
         messages: serializeMessages(finalState.messages),
         timeRemaining: finalState.timeRemaining,
         environment: finalState.environment,
-        workoutQueue: finalState.workoutQueue
+        workoutQueue: finalState.workoutQueue,
+        programDayId: finalState.programDayId
       }
     };
   });
@@ -55,7 +69,8 @@ export const processSetFeedback = createServerFn({ method: 'POST' })
         messages: serializeMessages(nextState.messages),
         timeRemaining: nextState.timeRemaining,
         environment: nextState.environment,
-        workoutQueue: nextState.workoutQueue
+        workoutQueue: nextState.workoutQueue,
+        programDayId: nextState.programDayId
       }
     };
   });
